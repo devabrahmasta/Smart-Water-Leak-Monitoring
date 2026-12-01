@@ -52,12 +52,17 @@
 // - Relay ON  -> kontak NC terputus   -> solenoid tanpa listrik -> air TERBUKA
 // Akibatnya saat ESP32 mati atau reset (relay OFF), air ikut tertutup selama
 // solenoid masih dapat daya. Setelah boot, status valve dipulihkan dari NVS.
-// Jika modul relay Active-HIGH (ganti HIGH/LOW bila modulnya Active-LOW):
-#define RELAY_TRIGGER_ACTIVE   HIGH
-#define RELAY_TRIGGER_INACTIVE LOW
+//
+// Modul relay ACTIVE-LOW dengan VCC 5V: nyala saat IN = LOW, mati saat IN
+// dilepas (ditarik ke 5V oleh modul). HIGH 3,3V dari ESP32 TIDAK cukup untuk
+// mematikannya, jadi pin dipakai sebagai OUTPUT_OPEN_DRAIN:
+// - tulis LOW  -> pin ditarik ke GND -> relay NYALA
+// - tulis HIGH -> pin dilepas (sama dengan kabel sinyal dicabut) -> relay MATI
+#define RELAY_ON_LEVEL         LOW
+#define RELAY_OFF_LEVEL        HIGH  // open-drain: HIGH = dilepas
 
-#define VALVE_OPEN_SIGNAL      RELAY_TRIGGER_ACTIVE    // Relay ON  -> NC putus  -> air jalan
-#define VALVE_CLOSE_SIGNAL     RELAY_TRIGGER_INACTIVE  // Relay OFF -> NC sambung -> air mati
+#define VALVE_OPEN_SIGNAL      RELAY_ON_LEVEL   // Relay NYALA -> NC putus   -> air jalan
+#define VALVE_CLOSE_SIGNAL     RELAY_OFF_LEVEL  // Relay MATI  -> NC sambung -> air mati
 
 // ==========================================
 // KONFIGURASI ATURAN & TIMING
@@ -157,19 +162,23 @@ void saveValveState(bool isOpen) {
 // ==========================================
 // KENDALI FISIK VALVE & LED
 // ==========================================
-// Status relay dibaca dari level pin GPIO 13 yang sebenarnya.
+// Pin open-drain yang dilepas terbaca HIGH dari pull-up modul, jadi status
+// relay disimpan di variabel, bukan dibaca dari pin.
+bool relayOn = false;
+
 bool relayIsOn() {
-  return digitalRead(PIN_RELAY_VALVE) == RELAY_TRIGGER_ACTIVE;
+  return relayOn;
 }
 
 void applyValveState(bool open) {
   valveIsOpen = open;
   if (open) leakActive = false;
+  relayOn = valveIsOpen;  // Valve terbuka = relay NYALA (kontak NC putus)
   digitalWrite(PIN_RELAY_VALVE, valveIsOpen ? VALVE_OPEN_SIGNAL : VALVE_CLOSE_SIGNAL);
   LOGF("[RELAY] %s (GPIO %d %s) -> valve %s, air %s\n",
-       relayIsOn() ? "NYALA" : "MATI",
+       relayOn ? "NYALA" : "MATI",
        PIN_RELAY_VALVE,
-       digitalRead(PIN_RELAY_VALVE) == HIGH ? "HIGH" : "LOW",
+       relayOn ? "LOW" : "dilepas",
        valveIsOpen ? "OPEN" : "CLOSED",
        valveIsOpen ? "mengalir" : "berhenti");
 }
@@ -606,7 +615,10 @@ void setup() {
   // Inisialisasi GPIO
   pinMode(PIN_FLOW_SENSOR, INPUT_PULLUP);
   pinMode(PIN_BUTTON_MANUAL, INPUT_PULLUP);
-  pinMode(PIN_RELAY_VALVE, OUTPUT);
+  // Lepas pin dulu (relay MATI) sebelum jadi output, supaya tidak sempat LOW.
+  digitalWrite(PIN_RELAY_VALVE, RELAY_OFF_LEVEL);
+  pinMode(PIN_RELAY_VALVE, OUTPUT_OPEN_DRAIN);
+  digitalWrite(PIN_RELAY_VALVE, RELAY_OFF_LEVEL);
   pinMode(PIN_LED_RED, OUTPUT);
   pinMode(PIN_LED_GREEN, OUTPUT);
   pinMode(PIN_LED_BLUE, OUTPUT);
