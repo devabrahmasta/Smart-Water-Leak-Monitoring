@@ -105,15 +105,13 @@ Map<String, String> alertPushData(Alert a) {
   final String title;
   final String body;
   if (a.type == AlertType.leak) {
-    title = 'Kebocoran terdeteksi';
+    title = 'Kebocoran di $room';
+    const stopped = 'Aliran sudah dihentikan otomatis.';
     body = switch (a.rule) {
-      AlertRule.continuous =>
-        '$room: aliran terus menerus. Valve sudah ditutup.',
-      AlertRule.stable =>
-        '$room: aliran stabil terdeteksi. Valve sudah ditutup.',
-      AlertRule.quietHours =>
-        '$room: aliran di jam sepi terdeteksi. Valve sudah ditutup.',
-      _ => 'Kebocoran di $room, valve ditutup.',
+      AlertRule.continuous => 'Air mengalir tanpa henti terlalu lama. $stopped',
+      AlertRule.stable => 'Aliran air tidak berubah terlalu lama. $stopped',
+      AlertRule.quietHours => 'Ada aliran air di jam istirahat. $stopped',
+      _ => stopped,
     };
   } else {
     title = 'Anomali pemakaian terdeteksi';

@@ -101,9 +101,12 @@ class TestNotifications(unittest.TestCase):
         self.assertEqual(payload["alert_id"], "31")
         self.assertEqual(payload["room_id"], "1")
         self.assertEqual(payload["room_name"], "Kamar 1")
-        self.assertEqual(payload["title"], "Kebocoran terdeteksi")
-        self.assertIn("aliran terus menerus", payload["body"])
-        self.assertIn("Valve sudah ditutup", payload["body"])
+        self.assertEqual(payload["title"], "Kebocoran di Kamar 1")
+        self.assertEqual(
+            payload["body"],
+            "Air mengalir tanpa henti terlalu lama. Aliran sudah dihentikan otomatis.",
+        )
+        self.assertNotIn("valve", payload["body"].lower())
 
         # Verifikasi semua value adalah string murni
         for k, v in payload.items():
@@ -392,9 +395,9 @@ class TestNotifications(unittest.TestCase):
             return FCMClient(mock_sender=lambda token, data: sent.append(data) or FCMResponse(True, 200))
 
         cases = [
-            ("1", "CONTINUOUS", "Kamar 1: aliran terus menerus. Valve sudah ditutup."),
-            ("2", "STABLE", "Kamar 2: aliran stabil terdeteksi. Valve sudah ditutup."),
-            ("3", "QUIET_HOURS", "Kamar 3: aliran di jam sepi terdeteksi. Valve sudah ditutup."),
+            ("1", "CONTINUOUS", "Air mengalir tanpa henti terlalu lama. Aliran sudah dihentikan otomatis."),
+            ("2", "STABLE", "Aliran air tidak berubah terlalu lama. Aliran sudah dihentikan otomatis."),
+            ("3", "QUIET_HOURS", "Ada aliran air di jam istirahat. Aliran sudah dihentikan otomatis."),
         ]
         for device_id, rule, body in cases:
             with self.subTest(device=device_id):
@@ -412,6 +415,7 @@ class TestNotifications(unittest.TestCase):
                 notif = self.db.query(Notification).filter(Notification.alert_id == alert.id).one()
                 self.assertIsNone(notif.last_error)
                 self.assertEqual(sent[-1]["room_id"], device_id)
+                self.assertEqual(sent[-1]["title"], f"Kebocoran di Kamar {device_id}")
                 self.assertEqual(sent[-1]["body"], body)
 
         self.assertEqual(len(sent), 3)

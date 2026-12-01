@@ -1,6 +1,6 @@
 # CONTRACT.md: Smart Water
 
-Versi 1.4, 16 November 2026
+Versi 1.5, 1 Desember 2026
 
 ## 0. Pemilik dan aturan ubah
 
@@ -177,8 +177,17 @@ Format galat (semua *endpoint*):
 Dikirim *backend* ke token yang terdaftar. Payload bertipe `data` sehingga aplikasi yang menampilkan judulnya sendiri.
 
 ```json
-{ "type": "LEAK", "alert_id": "31", "room_id": "1", "room_name": "Kamar 1", "title": "Kebocoran terdeteksi", "body": "Kamar 1: aliran terus menerus 45 menit. Valve sudah ditutup." }
+{ "type": "LEAK", "alert_id": "31", "room_id": "1", "room_name": "Kamar 1", "title": "Kebocoran di Kamar 1", "body": "Air mengalir tanpa henti terlalu lama. Aliran sudah dihentikan otomatis." }
 ```
+
+Teks LEAK memakai bahasa awam, tanpa istilah teknis:
+
+| `rule` | `body` |
+|---|---|
+| `CONTINUOUS` | Air mengalir tanpa henti terlalu lama. Aliran sudah dihentikan otomatis. |
+| `STABLE` | Aliran air tidak berubah terlalu lama. Aliran sudah dihentikan otomatis. |
+| `QUIET_HOURS` | Ada aliran air di jam istirahat. Aliran sudah dihentikan otomatis. |
+| lainnya | Aliran sudah dihentikan otomatis. |
 
 1. `type` bernilai `LEAK` atau `ANOMALY`. Isi `data` selalu string.
 2. Mengetuk notifikasi membuka Detail Kamar dengan `room_id`.
@@ -195,6 +204,7 @@ Berkas di `packages/contracts`: `openapi.json`, `mqtt-device.md`, `schemas/*.jso
 | 1.3 | 2026-11-13 | Debit langsung (`live`, `GET /v1/rooms/{id}/live`) dan grafik aliran per jam dan per menit (`GET /v1/rooms/{id}/flow`) |
 | 1.2 | 2026-11-08 | Durasi minimal 1 detik, jam sepi per kamar (`quiet_start`, `quiet_end`) |
 | 1.4 | 2026-11-16 | Kamar 3 (`device_id` `3`) jadi simulator Mode demo, Kamar 2 tetap simulator pemakaian normal |
+| 1.5 | 2026-12-01 | Teks push LEAK: judul "Kebocoran di {kamar}", isi tanpa istilah teknis (bagian 4) |
 
 ## 6. Pertanyaan terbuka
 

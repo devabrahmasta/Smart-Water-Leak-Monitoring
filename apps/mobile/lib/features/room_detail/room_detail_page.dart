@@ -186,14 +186,8 @@ class _LeakGuide extends ConsumerWidget {
         .firstOrNull;
     final text = alert == null
         ? (
-            why:
-                'Alat mendeteksi air mengalir tidak wajar, jadi air '
-                'dihentikan otomatis supaya tidak terbuang.',
-            steps: const [
-              'Cek keran kamar mandi, wastafel, dan kloset.',
-              'Lihat pipa dan lantai, apakah ada rembesan.',
-              'Setelah aman, nyalakan air lewat tombol di bawah.',
-            ],
+            why: 'Aliran air tidak wajar terdeteksi. Aliran dihentikan otomatis.',
+            steps: leakSteps,
           )
         : leakExplanation(
             alert,
@@ -223,13 +217,22 @@ class _RulesSection extends ConsumerWidget {
   final int roomId;
   final String roomName;
 
+  /// Ketiga aturan berjalan bersamaan. Yang tercapai lebih dulu menang.
+  static const _firstRuleWins =
+      'Aturan mana pun yang tercapai lebih dulu akan menghentikan air.';
+
+  /// Perubahan diterapkan ke aturan terbaru dari server, bukan ke data di
+  /// layar. Data di layar bisa basi (simpanan sebelumnya belum dimuat ulang),
+  /// dan PUT mengganti semua aturan sekaligus, jadi aturan lain bisa ikut
+  /// kembali ke nilai lama.
   Future<void> _save(
     BuildContext context,
     WidgetRef ref,
-    RoomRules updated,
+    RoomRules Function(RoomRules current) change,
   ) async {
     try {
-      await ref.read(repositoryProvider).updateRoomRules(updated);
+      final repo = ref.read(repositoryProvider);
+      await repo.updateRoomRules(change(await repo.getRoomRules(roomId)));
       ref.invalidate(roomRulesProvider(roomId));
       if (!context.mounted) return;
       showToast(
@@ -249,7 +252,7 @@ class _RulesSection extends ConsumerWidget {
     required String label,
     required String message,
     required int seconds,
-    required RoomRules Function(int) apply,
+    required RoomRules Function(RoomRules current, int value) apply,
   }) => RoomRuleRow(
     label: label,
     value: formatDuration(seconds),
@@ -261,7 +264,7 @@ class _RulesSection extends ConsumerWidget {
         seconds: seconds,
       );
       if (updated == null || !context.mounted) return;
-      await _save(context, ref, apply(updated));
+      await _save(context, ref, (current) => apply(current, updated));
     },
   );
 
@@ -278,9 +281,11 @@ class _RulesSection extends ConsumerWidget {
             context,
             ref,
             label: 'Air mengalir terus',
-            message: 'Air dihentikan kalau mengalir tanpa jeda selama ini.',
+            message:
+                'Air dihentikan kalau mengalir tanpa jeda selama ini. '
+                '$_firstRuleWins',
             seconds: r.continuousSec,
-            apply: (v) => r.copyWith(continuousSec: v),
+            apply: (current, v) => current.copyWith(continuousSec: v),
           ),
           _durationRow(
             context,
@@ -288,17 +293,20 @@ class _RulesSection extends ConsumerWidget {
             label: 'Aliran stabil',
             message:
                 'Air dihentikan kalau derasnya sama terus selama ini. '
-                'Terlalu pendek bisa menghentikan air saat orang mandi.',
+                'Terlalu pendek bisa menghentikan air saat sedang mandi. '
+                '$_firstRuleWins',
             seconds: r.stableSec,
-            apply: (v) => r.copyWith(stableSec: v),
+            apply: (current, v) => current.copyWith(stableSec: v),
           ),
           _durationRow(
             context,
             ref,
             label: 'Aliran saat jam sepi',
-            message: 'Air dihentikan kalau mengalir selama ini pada jam sepi.',
+            message:
+                'Air dihentikan kalau mengalir selama ini pada jam sepi. '
+                '$_firstRuleWins',
             seconds: r.quietSec,
-            apply: (v) => r.copyWith(quietSec: v),
+            apply: (current, v) => current.copyWith(quietSec: v),
           ),
           RoomRuleRow(
             label: 'Jam sepi',
@@ -313,7 +321,8 @@ class _RulesSection extends ConsumerWidget {
               await _save(
                 context,
                 ref,
-                r.copyWith(quietStart: range.$1, quietEnd: range.$2),
+                (current) =>
+                    current.copyWith(quietStart: range.$1, quietEnd: range.$2),
               );
             },
           ),

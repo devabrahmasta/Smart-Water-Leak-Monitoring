@@ -84,7 +84,7 @@ RoomCardStatus roomCardStatus(RoomStatus s) => switch (s) {
     case RoomStatus.leak:
       return (
         title: 'Air dihentikan otomatis',
-        subtitle: 'Cek keran dan pipa dulu',
+        subtitle: 'Periksa keran dan pipa',
       );
     case RoomStatus.closed:
       return (title: 'Air dimatikan', subtitle: _dataAge(r, now));
@@ -108,8 +108,7 @@ String roomSummary(Room r, {DateTime? now}) {
       : 'Hari ini terpakai ${formatLiters(r.todayL!.round())}.';
   switch (r.status) {
     case RoomStatus.leak:
-      return 'Air mengalir terus tanpa berhenti, kemungkinan ada keran atau '
-          'pipa bocor. Air sudah dihentikan otomatis. Belum ditangani.';
+      return 'Terdeteksi kebocoran. Aliran sudah dihentikan otomatis.';
     case RoomStatus.offline:
       return r.lastSeenAt == null
           ? 'Alat di kamar ini belum pernah mengirim data. Cek listrik dan WiFi kamar.'
@@ -142,43 +141,40 @@ String formatDuration(int seconds) {
 String formatQuietRange(String start, String end) =>
     '${start.replaceAll(':', '.')} sampai ${end.replaceAll(':', '.')}';
 
-/// Penjelasan kebocoran di Detail Kamar. Durasi memakai ambang kamar itu,
-/// atau nilai bawaan CONTRACT.md 2.9 bila belum dimuat.
+/// Langkah setelah bocor, sama untuk semua aturan.
+const leakSteps = [
+  'Pastikan semua keran dan kloset tertutup.',
+  'Periksa pipa dan lantai dari rembesan.',
+  'Jika pipa bocor, hubungi tukang sebelum air dinyalakan.',
+];
+
+/// Penjelasan kebocoran di Detail Kamar: satu kalimat, durasi dari aturan
+/// kamar itu (atau nilai bawaan CONTRACT.md 2.9 bila belum dimuat).
 ({String why, List<String> steps}) leakExplanation(
   Alert a, {
   RoomRules? rules,
 }) {
   final minutes = a.detail['duration_min'];
-  final flow = a.detail['flow_lpm'];
-  final flowText = flow is num ? ' sekitar ${formatFlow(flow)}' : '';
   String limit(int? sec, int fallback) => minutes is num
       ? formatDuration((minutes * 60).round())
       : formatDuration(sec ?? fallback);
   final why = switch (a.rule) {
     AlertRule.continuous =>
-      'Air mengalir$flowText tanpa berhenti melewati batas '
-          '${limit(rules?.continuousSec, 2700)} yang diatur untuk kamar ini.',
+      'Air mengalir tanpa henti lebih dari '
+          '${limit(rules?.continuousSec, 2700)}. Aliran dihentikan otomatis '
+          'untuk mencegah pemborosan.',
     AlertRule.stable =>
-      'Air mengalir$flowText dengan deras yang sama melewati batas '
-          '${limit(rules?.stableSec, 300)} yang diatur untuk kamar ini. Bisa '
-          'jadi keran belum tertutup atau pipa bocor, bisa juga pemakaian '
-          'yang memang lama.',
+      'Aliran air tidak berubah lebih dari ${limit(rules?.stableSec, 300)}, '
+          'biasanya karena keran lupa ditutup atau pipa bocor. Aliran '
+          'dihentikan otomatis.',
     AlertRule.quietHours =>
-      'Ada air mengalir$flowText melewati batas '
-          '${limit(rules?.quietSec, 300)} pada jam sepi '
-          '${formatQuietRange(rules?.quietStart ?? '01:00', rules?.quietEnd ?? '04:00')}.',
+      'Ada aliran air lebih dari ${limit(rules?.quietSec, 300)} pada jam '
+          'istirahat (${formatQuietRange(rules?.quietStart ?? '01:00', rules?.quietEnd ?? '04:00')}). '
+          'Aliran dihentikan otomatis.',
     AlertRule.manualButton => 'Air dihentikan lewat tombol di alat kamar.',
     AlertRule.dailyRatio => 'Pemakaian hari ini jauh di atas biasanya.',
   };
-  return (
-    why: '$why Untuk berjaga-jaga, alat menghentikan air secara otomatis.',
-    steps: const [
-      'Cek keran kamar mandi, wastafel, dan kloset. Pastikan semua tertutup.',
-      'Lihat pipa dan lantai, apakah ada rembesan atau genangan.',
-      'Kalau bocornya dari pipa, panggil tukang sebelum air dinyalakan lagi.',
-      'Setelah aman, nyalakan air lewat tombol di bawah. Kebocoran otomatis ditandai selesai.',
-    ],
-  );
+  return (why: why, steps: leakSteps);
 }
 
 ValveSwitchState valveSwitchState(Room r) {

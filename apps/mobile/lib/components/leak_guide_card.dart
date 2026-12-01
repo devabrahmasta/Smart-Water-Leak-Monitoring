@@ -41,7 +41,7 @@ class LeakGuideCard extends StatelessWidget {
               const SizedBox(width: AppSpacing.sm),
               Expanded(
                 child: Text(
-                  'Kenapa terdeteksi bocor',
+                  'Apa yang terjadi',
                   style: AppTextStyles.headline.copyWith(
                     color: AppColors.dangerText,
                   ),
@@ -53,7 +53,7 @@ class LeakGuideCard extends StatelessWidget {
           Text(why, style: muted),
           const SizedBox(height: AppSpacing.lg),
           Text(
-            'Yang sebaiknya dilakukan',
+            'Langkah selanjutnya',
             style: AppTextStyles.headline.copyWith(color: AppColors.dangerText),
           ),
           const SizedBox(height: AppSpacing.sm),
@@ -79,7 +79,7 @@ class LeakGuideCard extends StatelessWidget {
           if (onOpenValve != null) ...[
             const SizedBox(height: AppSpacing.md),
             AppButton(
-              label: 'Sudah aman, nyalakan air',
+              label: 'Nyalakan air kembali',
               style: AppButtonStyle.secondary,
               expand: true,
               onPressed: onOpenValve,

@@ -101,7 +101,10 @@ void main() {
       await tester.tap(find.text('Nyalakan air'));
       await tester.pumpAndSettle();
       expect(
-        find.textContaining('Nyalakan hanya kalau keran dan pipa sudah dicek'),
+        find.text(
+          'Pastikan keran dan pipa sudah diperiksa. Kebocoran akan ditandai '
+          'selesai.',
+        ),
         findsOneWidget,
       );
       await tester.tap(find.text('Nyalakan air').last);
