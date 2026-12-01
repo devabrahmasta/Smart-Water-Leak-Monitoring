@@ -1,4 +1,5 @@
 from pathlib import Path
+from pydantic import field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 # Cari root repository (dua tingkat di atas services/api/app)
@@ -19,6 +20,15 @@ class Settings(BaseSettings):
     POSTGRES_PASSWORD: str = "smartwater_secret"
     POSTGRES_DB: str = "smartwater"
     POSTGRES_PORT: int = 5433
+
+    @field_validator("DATABASE_URL")
+    @classmethod
+    def _use_psycopg3_driver(cls, v: str) -> str:
+        # Neon dkk. memberi URL "postgresql://..."; SQLAlchemy butuh driver psycopg 3.
+        for prefix in ("postgresql://", "postgres://"):
+            if v.startswith(prefix):
+                return "postgresql+psycopg://" + v[len(prefix):]
+        return v
 
     # Mosquitto
     MQTT_HOST: str = "localhost"

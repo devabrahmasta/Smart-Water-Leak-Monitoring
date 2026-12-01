@@ -4,7 +4,7 @@
  *  - ESP32 NodeMCU / DevKit
  *  - Solenoid Valve Normally Open via kontak NC Relay (GPIO 13)
  *  - Flow Sensor YF-S201 (GPIO 4)
- *  - Manual Push Button (GPIO 18) - Internal Pull-Up
+ *  - Manual Push Button (GPIO 18) - Internasekarang udah l Pull-Up
  *  - Status LEDs: Red (GPIO 23), Green (GPIO 33), Blue (GPIO 22)
  *
  * Sesuai CONTRACT.md bagian 2:
@@ -157,10 +157,21 @@ void saveValveState(bool isOpen) {
 // ==========================================
 // KENDALI FISIK VALVE & LED
 // ==========================================
+// Status relay dibaca dari level pin GPIO 13 yang sebenarnya.
+bool relayIsOn() {
+  return digitalRead(PIN_RELAY_VALVE) == RELAY_TRIGGER_ACTIVE;
+}
+
 void applyValveState(bool open) {
   valveIsOpen = open;
   if (open) leakActive = false;
   digitalWrite(PIN_RELAY_VALVE, valveIsOpen ? VALVE_OPEN_SIGNAL : VALVE_CLOSE_SIGNAL);
+  LOGF("[RELAY] %s (GPIO %d %s) -> valve %s, air %s\n",
+       relayIsOn() ? "NYALA" : "MATI",
+       PIN_RELAY_VALVE,
+       digitalRead(PIN_RELAY_VALVE) == HIGH ? "HIGH" : "LOW",
+       valveIsOpen ? "OPEN" : "CLOSED",
+       valveIsOpen ? "mengalir" : "berhenti");
 }
 
 // LED dipanggil tiap loop. Satu lampu, satu arti:
@@ -691,9 +702,10 @@ void loop() {
     float volumeCurrentSecond = currentFlowRateLpm * (secondsElapsed / 60.0f);
     deltaVolumeL += volumeCurrentSecond;
 
-    LOGF("[SENSOR] pulsa=%lu debit=%.2f L/menit vol=+%.3f L akumulasi=%.3f L valve=%s wifi=%s mqtt=%s\n",
+    LOGF("[SENSOR] pulsa=%lu debit=%.2f L/menit vol=+%.3f L akumulasi=%.3f L valve=%s relay=%s wifi=%s mqtt=%s\n",
          pulses, currentFlowRateLpm, volumeCurrentSecond, deltaVolumeL,
          valveIsOpen ? "OPEN" : "CLOSED",
+         relayIsOn() ? "NYALA" : "MATI",
          WiFi.status() == WL_CONNECTED ? "OK" : "PUTUS",
          mqttClient.connected() ? "OK" : "PUTUS");
 
