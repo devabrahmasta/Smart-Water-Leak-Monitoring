@@ -239,6 +239,40 @@ class TestMqttIngest(unittest.TestCase):
         self.assertEqual(d.valve_state, ValveState.OPEN)
         self.assertIsNotNone(d.last_seen_at)
 
+    def test_handle_status_manual_button_close(self):
+        """Tombol fisik yang menutup valve (valve CLOSED) tercatat sebagai command CLOSE."""
+        leak_alert = Alert(
+            room_id=1,
+            type=AlertType.LEAK,
+            rule=AlertRule.CONTINUOUS,
+            status=AlertStatus.OPEN,
+            created_at=datetime.now(timezone.utc),
+            detail={"flow_lpm": 6.4},
+        )
+        self.db.add(leak_alert)
+        self.db.commit()
+
+        payload = dict(self.status_manual_fixture, valve="CLOSED", msg_id=18348)
+        res = handle_status(self.db, "1", payload)
+        self.assertTrue(res.success)
+
+        cmd = self.db.query(ValveCommand).filter_by(room_id=1, source=CommandSource.MANUAL_BUTTON).first()
+        self.assertIsNotNone(cmd)
+        self.assertEqual(cmd.action, CommandAction.CLOSE)
+        self.assertEqual(cmd.status, CommandStatus.SUCCESS)
+
+        act_alert = self.db.query(Alert).filter_by(room_id=1, type=AlertType.ACTIVITY).first()
+        self.assertIsNotNone(act_alert)
+        self.assertEqual(act_alert.rule, AlertRule.MANUAL_BUTTON)
+        self.assertEqual(act_alert.status, AlertStatus.INFO)
+
+        self.db.refresh(leak_alert)
+        self.assertEqual(leak_alert.status, AlertStatus.OPEN)
+        self.assertIsNone(leak_alert.resolved_by)
+
+        d = self.db.query(Device).filter_by(id="1").first()
+        self.assertEqual(d.valve_state, ValveState.CLOSED)
+
     def test_handle_unregistered_device(self):
         """Memverifikasi penanganan pesan dari device yang tidak terdaftar ditolak secara aman."""
         res = handle_telemetry(self.db, "999", self.telemetry_fixture)
