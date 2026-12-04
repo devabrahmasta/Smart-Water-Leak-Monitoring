@@ -19,7 +19,7 @@ Simulator = Kamar 2. `-Accel` mempercepat pemicu kebocoran jadi ±30 detik, jadi
 | 2 | `-Scenario leak-continuous -Accel` | Aturan aliran terus menerus terpicu, alat menutup valve, alert LEAK dikirim | ±30 dtk: Beranda merah, banner "Kebocoran di Kamar 2", Room Card merah muda "Belum ditangani", push masuk (bila FCM aktif) |
 | 3 | `-Scenario leak-stable -Accel` | Aturan aliran stabil terpicu | Sama seperti #2, penjelasan "deras yang sama terus menerus" di Detail Kamar |
 | 4 | `-Scenario quiet-hours -Accel` | Aturan jam sepi terpicu (pemicunya di simulator, tidak cek jam) | Sama seperti #2, penjelasan "antara jam 01.00 dan 04.00" |
-| 5 | Lanjutan #2: Detail Kamar 2 → "Sudah aman, nyalakan air" → konfirmasi | `POST /v1/rooms/2/valve` OPEN → MQTT cmd → simulator ACK | Saklar Pending lalu toast "Air Kamar 2 menyala", alert jadi Selesai, Beranda kembali biru |
+| 5 | Lanjutan #2: Detail Kamar 2 → "Nyalakan air kembali" → konfirmasi | `POST /v1/rooms/2/valve` OPEN → MQTT cmd → simulator ACK | Saklar Pending lalu toast "Air Kamar 2 menyala", alert jadi Selesai, Beranda kembali biru |
 | 6 | `-Scenario normal`, Kamar 2 → geser saklar → Matikan air | Perintah CLOSE → ACK | Kartu Kamar 2 gelap "Air dimatikan", Riwayat perintah mencatat "Aplikasi". Kamar 1 tetap Offline selama ESP32 belum tersambung |
 | 7 | `-Scenario no-ack`, lalu geser saklar Kamar 2 | Backend menunggu ACK 15 dtk → FAILED | Toast "Alat tidak merespons. Coba lagi". Catatan: simulator tetap mengubah valve tanpa ACK, jadi saklar bisa ikut berubah di telemetry berikutnya |
 | 8 | `-Scenario offline` | Simulator diam, backend menandai offline setelah 30 dtk | Kamar 2 Offline, "Cek listrik dan WiFi kamar", saklar tidak bisa disentuh |

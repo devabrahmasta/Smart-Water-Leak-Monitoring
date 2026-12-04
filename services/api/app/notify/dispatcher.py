@@ -20,15 +20,18 @@ def format_alert_payload(alert: Alert, room: Optional[Room] = None) -> Dict[str,
     room_name = room.name if room else f"Kamar {alert.room_id}"
 
     if alert.type == AlertType.LEAK:
-        title = "Kebocoran terdeteksi"
+        # Bahasa awam, tanpa istilah teknis (CONTRACT.md 4.2). Harus sama
+        # dengan alertPushData di aplikasi.
+        title = f"Kebocoran di {room_name}"
+        stopped = "Aliran sudah dihentikan otomatis."
         if alert.rule == AlertRule.CONTINUOUS:
-            body = f"{room_name}: aliran terus menerus. Valve sudah ditutup."
+            body = f"Air mengalir tanpa henti terlalu lama. {stopped}"
         elif alert.rule == AlertRule.STABLE:
-            body = f"{room_name}: aliran stabil terdeteksi. Valve sudah ditutup."
+            body = f"Aliran air tidak berubah terlalu lama. {stopped}"
         elif alert.rule == AlertRule.QUIET_HOURS:
-            body = f"{room_name}: aliran di jam sepi terdeteksi. Valve sudah ditutup."
+            body = f"Ada aliran air di jam istirahat. {stopped}"
         else:
-            body = f"Kebocoran di {room_name}, valve ditutup."
+            body = stopped
     elif alert.type == AlertType.ANOMALY:
         title = "Anomali pemakaian terdeteksi"
         detail = alert.detail or {}

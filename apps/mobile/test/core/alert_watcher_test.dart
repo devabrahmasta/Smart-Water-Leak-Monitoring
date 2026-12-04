@@ -75,12 +75,15 @@ void main() {
       'alert_id': '10',
       'room_id': '1',
       'room_name': 'Kamar 1',
-      'title': 'Kebocoran terdeteksi',
-      'body': 'Kamar 1: aliran terus menerus. Valve sudah ditutup.',
+      'title': 'Kebocoran di Kamar 1',
+      'body':
+          'Air mengalir tanpa henti terlalu lama. Aliran sudah dihentikan '
+          'otomatis.',
     });
+    expect(shown.last['title'], 'Kebocoran di Kamar 3');
     expect(
       shown.last['body'],
-      'Kamar 3: aliran di jam sepi terdeteksi. Valve sudah ditutup.',
+      'Ada aliran air di jam istirahat. Aliran sudah dihentikan otomatis.',
     );
   });
 

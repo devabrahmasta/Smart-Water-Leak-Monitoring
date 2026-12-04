@@ -155,7 +155,7 @@ Satu perangkat ESP32 per kamar mengukur debit dengan sensor YF-S201, menjalankan
 
 **US-12 Push kebocoran**: ⬜ Planned
 *Sebagai pemilik kos, saya ingin dapat push notification saat bocor agar bisa bertindak meski aplikasi tertutup.*
-- Teks: "Kebocoran di Kamar n, valve ditutup". Tap membuka Detail Kamar terkait.
+- Teks: judul "Kebocoran di Kamar n", isi "Aliran sudah dihentikan otomatis" beserta penyebab singkat (CONTRACT.md 4). Tap membuka Detail Kamar terkait.
 - Memenuhi K1. Bila FCM gagal, *backend* mencoba ulang 3 kali dengan jeda 5, 15, 45 dtk (**Usulan**) lalu mencatat gagal (**Laporan**: "catat gagal dan coba kirim ulang").
 
 **US-13 Push anomali**: ⬜ Planned

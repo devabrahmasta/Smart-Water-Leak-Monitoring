@@ -6,7 +6,8 @@ Sebagian revisi sudah dikerjakan untuk demo (lihat bawah). Sisanya butuh perubah
 
 - [ ] **Buka valve ≠ kebocoran selesai.** Alert LEAK tetap Aktif sampai pemilik menekan "Tandai sudah diperbaiki" (`POST /v1/alerts/{id}/resolve`, sudah ada di backend tapi belum tercatat di kontrak). Backend perlu menghapus resolve otomatis saat OPEN dan tombol fisik (`services/api/app/mqtt/handlers.py`). Ubah CONTRACT.md + PRD US-08, US-10. Setelah itu: status "Sudah ditangani" dan tombol "Tandai sudah diperbaiki" di Leak Guide Card.
 - [ ] Halaman Pengaturan: aturan deteksi default (hanya baca). Saat ini penjelasan aturan ada di Leak Guide Card.
-- [ ] Figma: sesuaikan Room Card bocor, Summary Card merah, gradien merah, Leak Guide Card, Mode demo (DESIGN.md sudah diperbarui).
+- [x] Figma: sesuaikan Room Card bocor, Summary Card merah, gradien merah, Leak Guide Card, Room Rules Card, layar Aliran, plus prototype normal → bocor → normal. Mode demo sengaja tidak digambar.
+- [ ] Ganti label "Rata rata mingguan" (harian × 7) menjadi "Rata rata harian" di Detail Kamar dan Detail Grafik (`usage_page.dart`, `room_detail_page.dart`), supaya sama dengan aturan anomali, teks notifikasi, dan Figma.
 
 ## Sudah dikerjakan (branch `mobile/progres3-demo-polish`, kontrak tidak berubah)
 

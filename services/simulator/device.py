@@ -238,11 +238,11 @@ class SimulatedDevice:
         client.username_pw_set(*mqtt_credentials(self.state.device_id))
 
         # Konfigurasi TLS
-        ca_path = Path(settings.MQTT_CA_CERT)
-        if not ca_path.is_absolute():
+        ca_path = Path(settings.MQTT_CA_CERT) if settings.MQTT_CA_CERT else None
+        if ca_path and not ca_path.is_absolute():
             ca_path = ROOT_DIR / ca_path
 
-        if ca_path.exists():
+        if ca_path and ca_path.exists():
             client.tls_set(
                 ca_certs=str(ca_path),
                 cert_reqs=ssl.CERT_REQUIRED,
@@ -250,7 +250,11 @@ class SimulatedDevice:
             )
             logger.info(f"TLS aktif menggunakan CA cert: {ca_path}")
         else:
-            logger.warning(f"CA cert tidak ditemukan di {ca_path}!")
+            client.tls_set(
+                cert_reqs=ssl.CERT_REQUIRED,
+                tls_version=ssl.PROTOCOL_TLS_CLIENT,
+            )
+            logger.info("TLS aktif menggunakan CA bawaan sistem")
 
         cmd_topic = f"swm/{self.state.device_id}/cmd"
         config_topic = f"swm/{self.state.device_id}/config"

@@ -24,7 +24,7 @@ Future<void> requestValveChange(
     title: '${open ? 'Nyalakan' : 'Matikan'} air $roomName?',
     message: open
         ? closedByLeak
-              ? 'Air dihentikan otomatis karena terdeteksi bocor. Nyalakan hanya kalau keran dan pipa sudah dicek. Kebocoran akan ditandai selesai.'
+              ? 'Pastikan keran dan pipa sudah diperiksa. Kebocoran akan ditandai selesai.'
               : 'Air di $roomName akan mengalir lagi.'
         : 'Air di $roomName berhenti mengalir sampai dinyalakan lagi.',
     confirmLabel: open ? 'Nyalakan air' : 'Matikan air',

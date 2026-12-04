@@ -262,7 +262,10 @@ def handle_status(db: Session, device_id: str, payload: Dict[str, Any]) -> Inges
 
     # 4. Tangani event tombol fisik (MANUAL_BUTTON)
     if source == "MANUAL_BUTTON":
-        command_action = CommandAction(payload["valve"])
+        # valve dari perangkat adalah keadaan (OPEN/CLOSED), action adalah perintah (OPEN/CLOSE)
+        command_action = (
+            CommandAction.OPEN if valve_state == ValveState.OPEN else CommandAction.CLOSE
+        )
 
         # Catat ke riwayat valve_commands
         cmd = ValveCommand(

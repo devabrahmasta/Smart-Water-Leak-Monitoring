@@ -52,7 +52,10 @@ void main() {
   setUpAll(() => initializeDateFormatting('id_ID'));
 
   test('kalimat awam Room Card per status', () {
-    expect(roomSummary(_room(RoomStatus.leak)), contains('Belum ditangani'));
+    expect(
+      roomSummary(_room(RoomStatus.leak)),
+      'Terdeteksi kebocoran. Aliran sudah dihentikan otomatis.',
+    );
     expect(
       roomSummary(_room(RoomStatus.normal)),
       'Tidak ada air yang mengalir. Hari ini terpakai 142 L.',
@@ -60,16 +63,43 @@ void main() {
     expect(roomSummary(_room(RoomStatus.offline)), contains('Cek listrik'));
   });
 
-  test('penjelasan bocor mengikuti aturan kontrak 2.9', () {
+  test('penjelasan bocor singkat, durasi dari pengaturan kamar', () {
     final continuous = leakExplanation(
       _leak(AlertRule.continuous, {'flow_lpm': 3.2, 'duration_min': 45}),
     );
-    expect(continuous.why, contains('45 menit'));
-    expect(continuous.why, contains('3,2 L/menit'));
-    expect(continuous.steps, isNotEmpty);
+    expect(
+      continuous.why,
+      'Air mengalir tanpa henti lebih dari 45 menit. Aliran dihentikan '
+      'otomatis untuk mencegah pemborosan.',
+    );
+    expect(continuous.why, isNot(contains('L/menit')));
+    expect(continuous.steps, [
+      'Pastikan semua keran dan kloset tertutup.',
+      'Periksa pipa dan lantai dari rembesan.',
+      'Jika pipa bocor, hubungi tukang sebelum air dinyalakan.',
+    ]);
+
+    // Aturan kamar diatur 2 detik: penjelasan ikut 2 detik, bukan 45 menit.
+    const rules = RoomRules(
+      roomId: 2,
+      continuousSec: 2,
+      stableSec: 60,
+      quietSec: 300,
+      quietStart: '01:00',
+      quietEnd: '04:00',
+    );
+    expect(
+      leakExplanation(_leak(AlertRule.continuous, {}), rules: rules).why,
+      contains('lebih dari 2 detik'),
+    );
+    expect(
+      leakExplanation(_leak(AlertRule.stable, {}), rules: rules).why,
+      startsWith('Aliran air tidak berubah lebih dari 1 menit'),
+    );
     expect(
       leakExplanation(_leak(AlertRule.quietHours, {})).why,
-      contains('01.00 sampai 04.00'),
+      'Ada aliran air lebih dari 5 menit pada jam istirahat (01.00 sampai '
+      '04.00). Aliran dihentikan otomatis.',
     );
   });
 
@@ -95,8 +125,8 @@ void main() {
     await pumpApp(tester);
     await tester.tap(find.byType(RoomCard).first);
     await tester.pumpAndSettle();
-    expect(find.text('Kenapa terdeteksi bocor'), findsOneWidget);
-    expect(find.text('Yang sebaiknya dilakukan'), findsOneWidget);
+    expect(find.text('Apa yang terjadi'), findsOneWidget);
+    expect(find.text('Langkah selanjutnya'), findsOneWidget);
     expect(find.text('Rata rata mingguan'), findsOneWidget);
   });
 
@@ -119,7 +149,7 @@ void main() {
         .read(routerProvider)
         .go(pushRoute({'alert_id': '31', 'room_id': '2'}));
     await tester.pumpAndSettle();
-    expect(find.text('Kenapa terdeteksi bocor'), findsOneWidget);
+    expect(find.text('Apa yang terjadi'), findsOneWidget);
   });
 
   test('aplikasi memakai backend asli kecuali USE_MOCK diisi', () {
@@ -172,6 +202,27 @@ void main() {
     expect(room1.continuousSec, 2700);
     expect((await repo.getRoomRules(2)).stableSec, 300);
     expect(find.text('5 detik'), findsOneWidget);
+    await tester.pump(const Duration(seconds: 4));
+  });
+
+  testWidgets('mengubah satu aturan tidak menimpa aturan lain yang baru diubah', (
+    tester,
+  ) async {
+    final repo = await pumpApp(tester);
+    await openRules(tester, 'Aliran stabil');
+    // Aturan lain berubah setelah layar dimuat (simpanan sebelumnya yang
+    // belum selesai dimuat ulang): data di layar sudah basi.
+    final before = await repo.getRoomRules(1);
+    await repo.updateRoomRules(before.copyWith(continuousSec: 60));
+
+    await tester.enterText(find.byType(TextField).at(1), '01');
+    await tester.enterText(find.byType(TextField).at(2), '00');
+    await tester.tap(find.text('Simpan'));
+    await tester.pumpAndSettle();
+
+    final rules = await repo.getRoomRules(1);
+    expect(rules.stableSec, 60);
+    expect(rules.continuousSec, 60);
     await tester.pump(const Duration(seconds: 4));
   });
 

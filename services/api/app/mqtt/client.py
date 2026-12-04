@@ -72,11 +72,13 @@ def create_mqtt_client(
         client.username_pw_set(settings.MQTT_USERNAME, settings.MQTT_PASSWORD)
 
     # Konfigurasi TLS
-    ca_path = Path(settings.MQTT_CA_CERT)
-    if not ca_path.is_absolute():
+    # CA lokal (Mosquitto self-signed) bila ada; kalau tidak, pakai CA bawaan
+    # sistem (broker terkelola seperti HiveMQ Cloud memakai sertifikat publik).
+    ca_path = Path(settings.MQTT_CA_CERT) if settings.MQTT_CA_CERT else None
+    if ca_path and not ca_path.is_absolute():
         ca_path = ROOT_DIR / ca_path
 
-    if ca_path.exists():
+    if ca_path and ca_path.exists():
         client.tls_set(
             ca_certs=str(ca_path),
             cert_reqs=ssl.CERT_REQUIRED,
@@ -84,7 +86,11 @@ def create_mqtt_client(
         )
         logger.info(f"TLS dikonfigurasi dengan CA cert: {ca_path}")
     else:
-        logger.warning(f"CA cert tidak ditemukan di {ca_path}, TLS tidak diaktifkan!")
+        client.tls_set(
+            cert_reqs=ssl.CERT_REQUIRED,
+            tls_version=ssl.PROTOCOL_TLS_CLIENT,
+        )
+        logger.info("TLS dikonfigurasi dengan CA bawaan sistem")
 
     def on_connect(client_instance, userdata, flags, reason_code, properties):
         if reason_code == 0:
